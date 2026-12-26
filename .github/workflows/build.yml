@@ -1,0 +1,40 @@
+name: Build Legends Paper Plugin (.jar)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip plugin source
+        run: |
+          if [ ! -d "src" ]; then
+            unzip -o legends-paper-plugin*.zip
+          fi
+
+      - name: Fix all bugs
+        run: |
+          sed -i 's/getUUID()/getUniqueId()/g' src/main/java/com/legends/LegendsPlugin.java
+          sed -i "s/^  null:/  'null':/g" src/main/resources/plugin.yml
+          sed -i 's/player.setHealth(type.maxHealth);/player.setHealth(Math.min(type.maxHealth, getMaxHealth(player)));/g' src/main/java/com/legends/LegendsPlugin.java
+          sed -i 's/p.setHealth(newMax);/p.setHealth(Math.min(newMax, getMaxHealth(p)));/g' src/main/java/com/legends/LegendsPlugin.java
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Build JAR with Maven
+        run: mvn -B package --no-transfer-progress
+
+      - name: Upload Plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: LegendsPlugin-jar
+          path: target/*.jar
+          if-no-files-found: error
